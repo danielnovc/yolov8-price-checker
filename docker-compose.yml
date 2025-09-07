@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  price-detection:
+    build: .
+    container_name: price-detection-service
+    ports:
+      - "8000:8000"
+    environment:
+      - MODEL_PATH=/app/models/price_detection_model.pt
+      - CONFIDENCE_THRESHOLD=0.5
+      - DEVICE=cpu
+      - PORT=8000
+      - HOST=0.0.0.0
+    volumes:
+      - ./input:/app/input
+      - ./output:/app/output
+      - ./models:/app/models
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Example OCR service (you can replace this with your existing OCR service)
+  ocr-service:
+    image: tesseractshadow/tesseract4re
+    container_name: ocr-service
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./ocr_input:/input
+      - ./ocr_output:/output
+    restart: unless-stopped
+
+  # Optional: Nginx reverse proxy for load balancing
+  nginx:
+    image: nginx:alpine
+    container_name: price-detection-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - price-detection
+    restart: unless-stopped
+
+volumes:
+  input:
+  output:
+  models:
